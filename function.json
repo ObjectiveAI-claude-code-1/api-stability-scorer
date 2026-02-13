@@ -1,6 +1,6 @@
 {
   "type": "scalar.function",
-  "description": "Evaluates API stability and evolution discipline of a software library, context-sensitively. Returns a score from 0-1 indicating whether the library's versioning, communication, and maintenance practices are appropriate for the team's release cadence, security level, and team size. Examines Semantic Versioning compliance, pre-1.0 assessment, deprecation discipline, LTS availability, changelog quality, backward compatibility commitment, and breaking change frequency/severity.",
+  "description": "Evaluates API stability and evolution discipline of a software library, context-sensitively. Returns 0-1 score reflecting suitability for the team's release cadence, security level, and team size. Assesses Semantic Versioning compliance, pre-1.0 maturity, deprecation discipline, LTS availability, changelog quality, backward compatibility, and breaking change management.",
   "input_schema": {
     "type": "object",
     "description": "Input for evaluating API stability of a software library, contextually adjusted for the team's release practices and constraints.",
