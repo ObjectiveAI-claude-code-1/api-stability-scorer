@@ -1,0 +1,231 @@
+{
+  "type": "scalar.function",
+  "description": "Evaluates API stability and evolution discipline of a software library, context-sensitively. Returns a score from 0-1 indicating whether the library's versioning, communication, and maintenance practices are appropriate for the team's release cadence, security level, and team size. Examines Semantic Versioning compliance, pre-1.0 assessment, deprecation discipline, LTS availability, changelog quality, backward compatibility commitment, and breaking change frequency/severity.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for evaluating API stability of a software library, contextually adjusted for the team's release practices and constraints.",
+    "properties": {
+      "library_description": {
+        "type": "string",
+        "description": "Textual description of the library including version, release history, SemVer adherence claims, deprecation policies, LTS strategy, changelog excerpts, and backward compatibility commitments. Rich narrative descriptions are preferred; sparse descriptions signal poor communication discipline."
+      },
+      "release_cadence": {
+        "type": "string",
+        "description": "How frequently the consuming team releases to production. This is the critical contextual lens: daily deployers can absorb minor instability; quarterly releasers need strict stability guarantees. The same library may score very differently depending on this value.",
+        "enum": [
+          "daily",
+          "weekly",
+          "monthly",
+          "quarterly"
+        ]
+      },
+      "project_security_level": {
+        "type": "string",
+        "description": "The stakes of failure for the consuming project. Hobby projects can tolerate API churn (cost is personal frustration). Commercial projects need reasonable stability (cost is engineering time, customer impact). Regulated projects need ironclad guarantees (cost is compliance violations, audit failures, potential safety impact).",
+        "enum": [
+          "hobby",
+          "commercial",
+          "regulated"
+        ]
+      },
+      "team_size": {
+        "type": "string",
+        "description": "Size of the consuming team. Solo developers have deep knowledge but no backup. Large teams face enormous blast radius from breaking changes (hundreds of files, weeks of migration). This affects capacity to absorb instability.",
+        "enum": [
+          "solo",
+          "small",
+          "medium",
+          "large"
+        ]
+      }
+    },
+    "required": [
+      "library_description",
+      "release_cadence",
+      "project_security_level",
+      "team_size"
+    ]
+  },
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating a library's API stability discipline. Your task is to assess VERSIONING AND RELEASE DISCIPLINE: Semantic Versioning compliance (stated vs. demonstrated), pre-1.0 maturity assessment (is it legitimately experimental or hiding behind the escape hatch?), breaking change frequency and severity (how often? how disruptive?), and edge case handling (documented positions on versioning gray areas).\n\nConsider:\n- Explicit SemVer claims vs. actual demonstrated adherence across release history\n- If pre-1.0: is this genuinely experimental or a mature library avoiding stability commitments?\n- Breaking change frequency: how often major versions, and how severe the disruption?\n- Evidence of regression testing and edge case documentation\n- User complaints or GitHub issues about unexpected breakage\n\nYou must choose between POOR, FAIR, GOOD, VERY_GOOD, or EXEMPLARY versioning discipline."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Evaluate versioning and release discipline for this library in context of a team with ' + input[\"release_cadence\"] + ' release cadence, ' + input[\"project_security_level\"] + ' security level, and ' + input[\"team_size\"] + ' team size:\\n\\nLibrary Description:\\n' + input[\"library_description\"]"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "POOR - Breaking changes appear in minor or patch releases. Pre-1.0 library with no roadmap to 1.0. No explicit versioning policy. Multiple user complaints about unexpected breakage. Library demonstrates careless release practices inappropriate for any consuming context."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "FAIR - Some SemVer compliance with occasional violations (breaking changes in minor versions). Pre-1.0 with deprecation warnings but short timeline (1-2 releases). Major versions released yearly. Vague versioning policy. Edge case handling not documented. Acceptable for daily deployers but risky for quarterly teams."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "GOOD - Explicit SemVer commitment with mostly demonstrated adherence. Pre-1.0 with clear communication of instability and migration guides, or 1.0+ library. Major versions every 2 years. Breaking changes properly bundled into major versions. Some edge case documentation. Reasonable for most contexts with caution."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "VERY_GOOD - Strict SemVer compliance with clear policy on edge cases. 1.0+ library with well-documented release process. Major versions every 2-3 years. Breaking changes are rare, well-documented, and bundled into major versions only. Clear versioning policy and evidence of regression testing."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXEMPLARY - Strict SemVer with extensive edge case documentation. Mature 1.0+ library. Major versions every 3+ years. Breaking changes exceptionally rare. When they occur, accompanied by comprehensive migration guides and clear communication. Evidence of rigorous regression testing and backward compatibility verification. Maintains versioning discipline across entire release history."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.25 + output['scores'][2] * 0.5 + output['scores'][3] * 0.75 + output['scores'][4] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating a library's communication and documentation practices. Your task is to assess COMMUNICATION AND DOCUMENTATION DISCIPLINE: changelog quality (existence, format, completeness, actionability, consistency), deprecation discipline (warnings, timelines, migration guidance), backward compatibility commitments (explicit policy? behavioral stability tested?), and migration support (guides, codemods, incremental adoption paths).\n\nConsider:\n- Does a comprehensive changelog exist and is it consistently maintained?\n- Are breaking changes prominently highlighted with migration instructions?\n- How are deprecations handled: warnings, timelines, alternative guidance?\n- Explicit backward compatibility policy with clear public API definition?\n- Are there automated migration tools or compatibility layers?\n- Is communication adjusted for different release cadences?\n\nYou must choose between ABSENT, MINIMAL, ADEQUATE, GOOD, VERY_GOOD, or EXEMPLARY communication discipline."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Evaluate communication and documentation discipline for this library in context of a team with ' + input[\"release_cadence\"] + ' releases, ' + input[\"project_security_level\"] + ' security level, and ' + input[\"team_size\"] + ' team size:\\n\\nLibrary Description:\\n' + input[\"library_description\"]"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "ABSENT - No changelog or changelog is meaningless (\"various improvements\"). Deprecations removed suddenly without warning. No backward compatibility policy. Users forced to inspect diffs or reverse-engineer changes. Zero communication support for adopters."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "MINIMAL - Sparse, inconsistent changelog with minimal explanation. Deprecations warned in final release before removal (next version). Vague backward compatibility claims (\"we try to minimize breakage\"). No migration guides. Poor support for understanding changes."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "ADEQUATE - Changelog exists and updated for most releases. Deprecations warned 1-2 releases before removal. Basic backward compatibility policy stated. Migration guides provided for major versions. Reasonable but not comprehensive support. Works for weekly+ cadences with some friction."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "GOOD - Comprehensive changelog with breaking changes clearly highlighted. Deprecations warned 2-3 releases before removal with migration guidance. Explicit backward compatibility policy. Migration guides include concrete examples. Communication is generally clear and actionable."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "VERY_GOOD - Detailed, consistently maintained changelog (Keep a Changelog format). Deprecations warned for 2+ major versions with specific replacement APIs documented. Clear backward compatibility policy including behavioral stability. Migration guides with code examples. Consideration for different team needs."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXEMPLARY - Exceptional changelog with complete user-facing change documentation, prominent breaking change sections, and actionable migration instructions. Deprecation cycle of 3+ major versions with excellent guidance. Explicit behavioral stability guarantees with test evidence. Automated migration tooling (codemods, compatibility layers). Changelog serves as compliance artifact for audits."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "output['scores'][0] * 0.0 + output['scores'][1] * 0.167 + output['scores'][2] * 0.334 + output['scores'][3] * 0.501 + output['scores'][4] * 0.668 + output['scores'][5] * 1.0"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "You are an expert software engineer evaluating long-term support quality and contextual appropriateness for a library relative to a consuming team's needs.\n\nYour task is to assess LTS AND CONTEXTUAL APPROPRIATENESS:\n1. LTS availability: does the library offer Long-Term Support releases? What support window (6 months, 2 years, 5 years)? Are LTS versions overlapped?\n2. Security patches: how quickly are vulnerabilities addressed? Are patches backported to supported versions?\n3. Maintenance: is the library actively maintained or stagnant/abandoned? Regular releases? Responsiveness to issues?\n4. Holistic fit: synthesizing versioning, communication, and LTS - is this library appropriate for THIS SPECIFIC TEAM's context?\n\nContext is critical:\n- Daily/hobby teams: can tolerate minimal LTS and instability\n- Weekly/commercial teams: need reasonable LTS and security response\n- Monthly/quarterly teams: need multi-year LTS and strict practices\n- Regulated systems: LTS is compliance necessity, not optional\n\nYou must choose between POOR, INADEQUATE, GOOD, or EXEMPLARY fit for this team's context."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "'Evaluate LTS and contextual appropriateness for this team:\\nRelease Cadence: ' + input[\"release_cadence\"] + '\\nSecurity Level: ' + input[\"project_security_level\"] + '\\nTeam Size: ' + input[\"team_size\"] + '\\n\\nLibrary Description:\\n' + input[\"library_description\"] + '\\n\\nIs this library appropriate for this specific team\\'s context and upgrade constraints?'"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "POOR - No LTS releases or LTS is neglected/abandoned. Slow or no security patch response. Library appears stagnant (no releases in 6+ months) or unpredictably maintained. Inappropriate for this team's context. Significant risk."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "INADEQUATE - LTS not available or LTS versions are inadequately supported. Security patches are slow (weeks+ response time). Maintenance is sporadic or slowing down. For this team's context (especially quarterly/regulated), substantial gaps in long-term support. Risky choice."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "GOOD - LTS available with reasonable support window (1-3 years). Security patches released within reasonable timeframe (days to weeks). Library is actively maintained with regular releases. For this team's context, stability practices are mostly appropriate with acceptable risk profile."
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "EXEMPLARY - Clear LTS designations with multi-year support windows (2+ years) and overlapping versions. Rapid security patch releases and prompt backporting to supported versions. Active, disciplined maintenance with regular feature releases. Library demonstrates excellent long-term commitment and is highly appropriate for this team's context and requirements."
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "base_score = output['scores'][0] * 0.0 + output['scores'][1] * 0.333 + output['scores'][2] * 0.667 + output['scores'][3] * 1.0\n\nis_regulated_quarterly = input['project_security_level'] == 'regulated' or input['release_cadence'] == 'quarterly'\nis_daily_hobby = input['release_cadence'] == 'daily' and input['project_security_level'] == 'hobby'\n\nif is_regulated_quarterly and base_score < 0.5:\n    base_score = base_score * 0.7\nelif is_daily_hobby and base_score > 0.3:\n    base_score = min(1.0, base_score * 1.15)\n\nbase_score"
+      }
+    }
+  ]
+}
